@@ -27,6 +27,20 @@ namespace Nelson {
 
 	static void WorkerLoop() {
 
+		while (true)
+		{
+			std::function<void()> job; {
+				std::unique_lock<std::mutex> lock(s_JobsMutex);
+
+				s_JobsAvailable.wait(lock, [] {return s_Stopping || !s_Jobs.empty();});
+				if (s_Stopping)
+					return;
+				job = std::move(s_Jobs.front());
+				s_Jobs.pop();
+			}
+			job();
+		}
+
 	}
 
 	void Async::Init(std::function<void()> wakeMainThread, unsigned threadCount) {
