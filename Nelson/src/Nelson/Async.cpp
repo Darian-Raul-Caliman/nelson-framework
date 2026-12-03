@@ -86,15 +86,28 @@ namespace Nelson {
 
 
 	void Async::RunOnMainThread() {
-
+		{
+			std::lock_guard<std::mutex> lock(s_MainMutex);
+			s_MainQueue.push_back(std::move(fn));
+		}
+		if (s_WakeMainThread)
+			s_WakeMainThread();
 	}
 
 	void Async::ProcessMainThreadQueue() {
-
+		std::vector<std::function<void()>> queue;
+		{
+			std::lock_guard<std::mutex> lock(s_MainMutex);
+			queue.swap(s_MainQueue);
+		}
+		for (auto& FNCALLBACK : queue)
+			fn();
+			
 	}
 
 	bool Async::HasMainThreadWork() {
-
+		std::lock_guard<std::mutex> lock(s_MainMutex);
+		return !s_MainQueue.empty();
 	}
 
 	void Async::ReportError() {
