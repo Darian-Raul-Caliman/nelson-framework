@@ -110,7 +110,11 @@ namespace Nelson {
 		return !s_MainQueue.empty();
 	}
 
-	void Async::ReportError() {
-
+	void Async::ReportError(const char* message) {
+#ifndef NELSON_ASYNC_STANDALONE_TEST
+		NS_CORE_ERROR("Async task failed: {0}", message);
+#else
+		std::fprintf(stderr, "Async task failed: %s\n", message);
+#endif
 	}
 }
