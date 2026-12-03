@@ -9,26 +9,27 @@ namespace Nelson {
 	struct TaskState
 	{
 		std::atomic<float> Progress{ 0.0f };
-		std::atomic<bool> Cancelled{ false };
-		std::atomic<bool> Finished{ false };	
+		std::atomic<bool>  Cancelled{ false };
+		std::atomic<bool>  Finished{ false };
 	};
+
 
 	class TaskContext
 	{
 	public:
-		explicit TaskContext(TastState& state) : m_State(state){}
-		void SetPRogress(float progress) { m_State.Progress = progress; }
+		explicit TaskContext(TaskState& state) : m_State(state) {}
+
+		void SetProgress(float progress) { m_State.Progress = progress; }   
 		bool IsCancelled() const { return m_State.Cancelled; }
 
 	private:
-		TastState& m_State;
+		TaskState& m_State;
 	};
-
 	class Task
 	{
 	public:
 		Task() = default;
-		explicit Task(std::abort shared_ptr<TaskState> state) : m_State(std::move(state)){}
+		explicit Task(std::shared_ptr<TaskState> state) : m_State(std::move(state)) {}
 		~Task() { Cancel(); }
 
 		Task(const Task&) = delete;
@@ -43,17 +44,21 @@ namespace Nelson {
 			}
 			return *this;
 		}
+
 		void Cancel() { if (m_State) m_State->Cancelled = true; m_State.reset(); }
+
 		bool IsValid()   const { return m_State != nullptr; }
 		bool IsRunning() const { return m_State && !m_State->Finished; }
 		float GetProgress() const { return m_State ? m_State->Progress.load() : 0.0f; }
 
 	private:
 		std::shared_ptr<TaskState> m_State;
-
 	};
 
-	class Async {
+	class Async
+	{
+	public:
+
 		template<typename Work, typename Done>
 		[[nodiscard]] static Task Run(Work work, Done onDone)
 		{
@@ -80,9 +85,10 @@ namespace Nelson {
 
 		static void RunOnMainThread(std::function<void()> fn);
 
+
 		static void Init(std::function<void()> wakeMainThread, unsigned threadCount = 0);
 		static void Shutdown();
-		static void ProccessMainThreadQueue();
+		static void ProcessMainThreadQueue();
 		static bool HasMainThreadWork();
 		static bool HasRunningTasks() { return s_Running > 0; }
 
@@ -105,7 +111,7 @@ namespace Nelson {
 				}
 				else
 				{
-
+					
 					auto result = std::make_shared<Result>(call());
 					Finish(state, [onDone, result]() mutable { onDone(std::move(*result)); });
 				}
@@ -118,20 +124,19 @@ namespace Nelson {
 		}
 
 		template<typename Deliver>
-
 		static void Finish(const std::shared_ptr<TaskState>& state, Deliver deliver)
 		{
 			state->Progress = 1.0f;
 			RunOnMainThread([state, deliver]() mutable
 				{
 					state->Finished = true;
-					if (!state->Cancelled)   
+					if (!state->Cancelled) 
 						deliver();
 				});
 		}
+
+		static void ReportError(const char* message);
+
+		static std::atomic<int> s_Running;
 	};
-
-
-	static void ReportError(const char* message);
-	static std::atomic<int> s_Running;
 }
