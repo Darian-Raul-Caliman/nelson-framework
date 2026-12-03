@@ -58,12 +58,23 @@ namespace Nelson {
 	}
 
 	void Async::Shutdown() {
+		{
+			std::lock_guard<std::mutex> lock(s_JobsMutex);
+			s_Stopping = true;
+			std::queue<std::function<void()>>().swap(s_Jobs);  
+		}
+		s_JobsAvailable.notify_all();
 
+		for (std::thread& worker : s_Workers)
+			if (worker.joinable())
+				worker.join();
+		s_Workers.clear();
+
+		std::lock_guard<std::mutex> lock(s_MainMutex);
+		s_MainQueue.clear();   
+		s_Running = 0;
 	}
 
-	void Async::Shutdown() {
-
-	}
 
 	void Async::RunOnMainThread() {
 
