@@ -17,7 +17,13 @@ namespace Nelson {
 
 	class TaskContext
 	{
+	public:
+		explicit TaskContext(TastState& state) : m_State(state){}
+		void SetPRogress(float progress) { m_State.Progress = progress; }
+		bool IsCancelled() const { return m_State.Cancelled; }
 
+	private:
+		TastState& m_State;
 	};
 
 	class Task
