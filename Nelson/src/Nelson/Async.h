@@ -10,9 +10,7 @@ namespace Nelson {
 	{
 		std::atomic<float> Progress{ 0.0f };
 		std::atomic<bool> Cancelled{ false };
-		std::atomic<bool> Finished{ false };
-
-			
+		std::atomic<bool> Finished{ false };	
 	};
 
 	class TaskContext
@@ -56,13 +54,84 @@ namespace Nelson {
 	};
 
 	class Async {
+		template<typename Work, typename Done>
+		[[nodiscard]] static Task Run(Work work, Done onDone)
+		{
+			auto state = std::make_shared<TaskState>();
 
+			Submit([state, work = std::move(work), onDone = std::move(onDone)]() mutable
+				{
+					TaskContext context(*state);
+
+					if constexpr (std::is_invocable_v<Work&, TaskContext&>)
+						Execute(state, [&] { return work(context); }, onDone);
+					else
+						Execute(state, [&] { return work(); }, onDone);
+				});
+
+			return Task(state);
+		}
+
+		template<typename Work>
+		[[nodiscard]] static Task Run(Work work)
+		{
+			return Run(std::move(work), [](auto&&...) {});
+		}
+
+		static void RunOnMainThread(std::function<void()> fn);
+
+		static void Init(std::function<void()> wakeMainThread, unsigned threadCount = 0);
+		static void Shutdown();
+		static void ProccessMainThreadQueue();
+		static bool HasMainThreadWork();
+		static bool HasRunningTasks() { return s_Running > 0; }
+
+	private:
+		static void Submit(std::function<void()> job);
+
+		template<typename Call, typename Done>
+		static void Execute(const std::shared_ptr<TaskState>& state, Call&& call, Done& onDone)
+		{
+			if (state->Cancelled)  
+				return;
+
+			using Result = decltype(call());
+			try
+			{
+				if constexpr (std::is_void_v<Result>)
+				{
+					call();
+					Finish(state, [onDone]() mutable { onDone(); });
+				}
+				else
+				{
+
+					auto result = std::make_shared<Result>(call());
+					Finish(state, [onDone, result]() mutable { onDone(std::move(*result)); });
+				}
+			}
+			catch (const std::exception& e)
+			{
+				ReportError(e.what());
+				state->Finished = true;
+			}
+		}
+
+		template<typename Deliver>
+
+		static void Finish(const std::shared_ptr<TaskState>& state, Deliver deliver)
+		{
+			state->Progress = 1.0f;
+			RunOnMainThread([state, deliver]() mutable
+				{
+					state->Finished = true;
+					if (!state->Cancelled)   
+						deliver();
+				});
+		}
 	};
 
-	static void Finish() {
 
-	}
-
-	static void ReportError();
+	static void ReportError(const char* message);
 	static std::atomic<int> s_Running;
 }

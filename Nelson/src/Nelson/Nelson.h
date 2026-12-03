@@ -20,6 +20,7 @@
 #include "Nelson/ActionRegistry.h"
 #include "Nelson/Timer.h"
 #include "Nelson/MessageBus.h"
+#include "Nelson/Async.h"
 #include "imgui.h"
 
 
