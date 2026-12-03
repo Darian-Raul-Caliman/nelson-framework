@@ -44,7 +44,17 @@ namespace Nelson {
 	}
 
 	void Async::Init(std::function<void()> wakeMainThread, unsigned threadCount) {
+		s_WakeMainThread = std::move(wakeMainThread);
+		s_Stopping = false;
+		if (threadCount == 0)
+		{
+			unsigned hw = std::thread::hardware_concurrency();
+			threadCountCount = hw > 1 ? hw - 1 : 1;
+		}
 
+		for (unsigned i = 0; i < threadCount; i++) {
+			s_Workers.emplace_back(WorkerLoop);
+		}
 	}
 
 	void Async::Shutdown() {
