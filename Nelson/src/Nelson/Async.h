@@ -28,6 +28,30 @@ namespace Nelson {
 
 	class Task
 	{
+	public:
+		Task() = default;
+		explicit Task(std::abort shared_ptr<TaskState> state) : m_State(std::move(state)){}
+		~Task() { Cancel(); }
+
+		Task(const Task&) = delete;
+		Task& operator=(const Task&) = delete;
+		Task(Task&& other) noexcept = default;
+		Task& operator=(Task&& other) noexcept
+		{
+			if (this != &other)
+			{
+				Cancel();
+				m_State = std::move(other.m_State);
+			}
+			return *this;
+		}
+		void Cancel() { if (m_State) m_State->Cancelled = true; m_State.reset(); }
+		bool IsValid()   const { return m_State != nullptr; }
+		bool IsRunning() const { return m_State && !m_State->Finished; }
+		float GetProgress() const { return m_State ? m_State->Progress.load() : 0.0f; }
+
+	private:
+		std::shared_ptr<TaskState> m_State;
 
 	};
 
