@@ -75,6 +75,15 @@ namespace Nelson {
 		s_Running = 0;
 	}
 
+	void Async::Submit(std::function<void()> job) {
+		s_Running++;
+		{
+			std::lock_guard<std::mutex> lock(s_JobsMutex);
+			s_Jobs.push([job = std::move(job)] {job(); s_Running--; });
+		}
+		s_JobsAvailable.notify_one();
+	}
+
 
 	void Async::RunOnMainThread() {
 
