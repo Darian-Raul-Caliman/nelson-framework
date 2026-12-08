@@ -45,26 +45,17 @@ namespace Nelson {
 
 	void ImGuiLayer::OnAttach()
 	{
-
 		ImGui::CreateContext();
 
-		ApplyNelsonTheme();
-		
-		ImGuiIO& io = ImGui::GetIO(); (void)io;
-		Application& app = Application::Get();
-		GLFWwindow* window = static_cast<GLFWwindow*>(app.GetWindow().GetNativeWindow());
-
+		ImGuiIO& io = ImGui::GetIO();
 		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 		io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 		io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
-		ImGuiStyle& style = ImGui::GetStyle();
+		Application& app = Application::Get();
+		GLFWwindow* window = static_cast<GLFWwindow*>(app.GetWindow().GetNativeWindow());
 
-		if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
-			style.WindowRounding = 0.0f;
-			style.Colors[ImGuiCol_WindowBg].w = 1.0f;
-		}
-
+		ThemeManager::Init(window, app.GetSpecification().Theme);   // fonturi + culori + bara de titlu
 
 		ImGui_ImplGlfw_InitForOpenGL(window, true);
 		ImGui_ImplOpenGL3_Init("#version 410");

@@ -7,6 +7,7 @@
 #include "Nelson/Events/ApplicationEvent.h"
 #include "LayerStack.h"
 #include "Nelson/ImGui/imGuiLayer.h"
+#include "Nelson/ImGui/Theme.h"
 #include "Settings.h"
 
 
@@ -28,6 +29,7 @@ namespace Nelson {
 		bool VSync = true;
 		UpdateMode Mode = UpdateMode::OnDemand;
 		bool EnableDockspace = true;
+		Nelson::Theme Theme = Nelson::Theme::System;
 	};
 
 
@@ -71,6 +73,8 @@ namespace Nelson {
 		void Close();
 		void SetMenubarCallback(const std::function<void()>& callback) { m_MenubarCallback = callback; };
 		Settings& GetSettings();
+		void SetTheme(Theme theme);
+		Theme GetTheme() const { return m_Specification.Theme; }
 	private:
 		bool OnWindowClose(WindowCloseEvent& e);
 		std::unique_ptr<Window> m_Window;

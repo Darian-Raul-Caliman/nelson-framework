@@ -44,6 +44,7 @@ namespace Nelson {
 	}
 
 
+
 	void Application::PushLayer(Layer* layer)
 	{
 		auto op = [this, layer] { m_LayerStack.PushLayer(layer); layer->OnAttach(); };
@@ -88,6 +89,12 @@ namespace Nelson {
 		m_Running = false;
 	}
 
+	void Application::SetTheme(Theme theme)
+	{
+		m_Specification.Theme = theme;
+		ThemeManager::Set(theme);
+	}
+
 	Settings& Application::GetSettings()
 	{
 		return m_Settings;
@@ -130,6 +137,8 @@ namespace Nelson {
 		return true;
 	}
 
+
+
 	void Application::Run() {
 		
 
@@ -146,7 +155,8 @@ namespace Nelson {
 			if (ts > 0.1f)
 				ts = 0.1f;
 
-			//glClearColor(1, 0, 1, 1);
+			const ImVec4& bg = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
+			glClearColor(bg.x, bg.y, bg.z, 1.0f);
 			glClear(GL_COLOR_BUFFER_BIT);
 			for (Layer* layer : m_LayerStack) {
 				layer->OnUpdate(ts);

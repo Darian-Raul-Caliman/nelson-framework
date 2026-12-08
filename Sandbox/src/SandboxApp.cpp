@@ -1,6 +1,4 @@
 #include "Nelson/Nelson.h"
-#include "imgui.h"
-
 
 using namespace Nelson;
 using namespace ImGui;
@@ -10,15 +8,12 @@ class ExampleLayer : public Layer
 public:
 	void OnUIRender() override
 	{
-		Begin("Example");
-
-		Text("Hello from Nelson!");
-
-		if (Button("Click me"))
+		Begin("Sandbox");
+		Text("Salut din Nelson!");
+		if (Button("Apasa-ma"))
 			m_Clicks++;
-
-		Text("Clicks: %d", m_Clicks);
-
+		SameLine();
+		Text("Apasat de %d ori", m_Clicks);
 		End();
 	}
 
@@ -29,9 +24,9 @@ private:
 Application* Nelson::CreateApplication()
 {
 	ApplicationSpecification spec;
-	spec.Name = "MyApp";
+	spec.Name = "Sandbox";
 
-	auto* app = new Application(spec);
+	Application* app = new Application(spec);
 	app->PushLayer<ExampleLayer>();
 	return app;
 }
